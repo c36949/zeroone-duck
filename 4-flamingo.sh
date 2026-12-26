@@ -9,4 +9,10 @@ if ! grep -q 'id="flamingo"' "$F"; then
 fi
 echo "플라밍고 점수표를 넣었습니다. 연습을 시작합니다."
 export PATH="$HOME/.pixi/bin:$PATH"; cd "$HOME/microduck-lab/microduck_local"
-exec uv run python -m microduck_local.train_behavior flamingo --envs 32 --steps "${STEPS:-16000000}" --run-name flamingo
+N="${STEPS:-8000000}"
+T="uv run python -m microduck_local.train_behavior flamingo --envs 32 --steps $N --plateau-min-steps $N"
+echo "[1/2] 플라밍고 자세를 익힙니다. (M2 맥북에서 약 16분)"
+FLAMINGO_V3=0 FLAMINGO_MIX=0.5 $T --run-name flamingo-1
+echo "[2/2] 무게중심을 옮긴 뒤 발을 들도록 이어서 연습합니다. (약 18분)"
+FLAMINGO_V3=1 FLAMINGO_MIX=0.15 $T --run-name flamingo --init-from runs/flamingo-1
+echo "연습이 끝났습니다."
