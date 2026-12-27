@@ -31,7 +31,7 @@ def _fl_tilt(env):
     return 0.5 * float(np.exp(-s / 0.3)) + 0.5 * float(np.exp(-s / 0.03))
 
 
-_FL_V3 = os.environ.get("FLAMINGO_V3") == "1"   # 중심을 먼저 옮긴 뒤 드는 것만 점수로 쳐 준다
+_FL_V3 = os.environ.get("FLAMINGO_V3", "1") == "1"   # 중심을 먼저 옮긴 뒤 드는 것만 점수로 쳐 준다
 
 
 def _fl_gate(env):
@@ -120,7 +120,7 @@ _register(Behavior(
     id="flamingo", emoji="🦩", title="Stand like a flamingo",
     description="Hold a real one-leg flamingo stand: right foot up, never touching down again.",
     how_it_learns="Rehearses from the finished pose and from standing; touching down ends the try.",
-    keywords=("real flamingo",),
+    keywords=("real flamingo", "flamingo"), suggest="stand like a flamingo",
     terms=(
         RewardTerm("one_foot", "Big points for standing on the left foot only", 4.0, _fl_hold),
         RewardTerm("foot_high", "Points for lifting the right foot about 6 cm", 2.0, _fl_high),
@@ -136,6 +136,6 @@ _register(Behavior(
     ) + ((RewardTerm("no_fall", "Penalty for tipping over", 15.0, _fl_fall, is_penalty=True), RewardTerm("head_up_pull", "Points for a raised head", 0.6, _head_up_pull)) if _FL_V3 else ()),
     default_steps=8_000_000, success_metric="seconds on one foot without touching down",
     episode_s=12.0, symmetric=False,
-    spawn_families=((float(os.environ.get("FLAMINGO_MIX", "0.5")), _stand_spawn_flamingo),),
+    spawn_families=((float(os.environ.get("FLAMINGO_MIX", "0.15")), _stand_spawn_flamingo),),
     reset_fn=_fl_reset, terminate_fn=_fl_fail,
 ))

@@ -1,0 +1,12 @@
+{
+ "behavior": "flamingo",
+ "steps": 8000000,
+ "weights": {},
+ "symmetry_coef": 0.0,
+ "desired_kl": null,
+ "net_arch": "512,256,128",
+ "shared_trunk": false,
+ "n_epochs": 5,
+ "clip": null,
+ "title": "제로원이 가르친 플라밍고"
+}

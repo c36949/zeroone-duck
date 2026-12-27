@@ -1,6 +1,6 @@
 """빌린 컴퓨터(허깅페이스 L4)에서 백덤블링을 이어서 연습시키고, 결과 영상을 내려받습니다.
 출발점: HannesVonEssen/microduck-backflip (Apache-2.0)이 공개한 뇌."""
-import os, subprocess, sys, time
+import os, shutil, subprocess, sys, time
 from huggingface_hub import HfApi, Volume, get_token
 
 ITER, DUCKS, LIMIT = os.environ.get("ITER", "300"), os.environ.get("DUCKS", "4096"), "1h"
@@ -56,7 +56,15 @@ while True:
     print(f"\r{int((time.time()-t0)//60)}분째 연습하고 있습니다...   ", end="", flush=True); time.sleep(20)
 if s != "COMPLETED":
     print("\n연습이 중간에 멈췄습니다:", s); [print(x) for x in list(api.fetch_job_logs(job_id=job.id))[-15:]]; sys.exit(1)
-out = os.path.join(os.path.expanduser("~"), "Desktop"); os.makedirs(out, exist_ok=True); v = os.path.join(out, "백덤블링.mp4")
+def desktop():
+    if shutil.which("powershell.exe"):    # 윈도우의 우분투 창이면 윈도우 바탕화면을 찾습니다
+        try:
+            w = subprocess.run(["powershell.exe", "-NoProfile", "-Command", "[Console]::OutputEncoding=[Text.Encoding]::UTF8;[Environment]::GetFolderPath('Desktop')"], capture_output=True, timeout=30).stdout.decode("utf-8", "ignore").strip()
+            d = subprocess.run(["wslpath", "-u", w], capture_output=True, text=True).stdout.strip() if w else ""
+            if d and os.path.isdir(d): return d
+        except (OSError, subprocess.TimeoutExpired): pass
+    return os.path.join(os.path.expanduser("~"), "Desktop")
+out = desktop(); os.makedirs(out, exist_ok=True); v = os.path.join(out, "백덤블링.mp4")
 os.makedirs(name, exist_ok=True)
 files = [f.path for f in api.list_bucket_tree(bucket, prefix=name, recursive=True) if hasattr(f, "size")]
 api.download_bucket_files(bucket, files=[(p, v if p.endswith(".mp4") else os.path.join(name, os.path.basename(p))) for p in files])

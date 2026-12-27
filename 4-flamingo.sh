@@ -1,18 +1,12 @@
 #!/bin/sh
-# 4번: 플라밍고 한 발 서기 점수표를 넣고 연습을 시작합니다. 여러 번 실행해도 괜찮습니다.
+# 4번: 제로원이 가르친 플라밍고 오리와 점수표를 훈련장에 넣습니다. 여러 번 실행해도 괜찮습니다.
 set -e
 U=${DUCK_URL:-https://raw.githubusercontent.com/c36949/zeroone-duck/main}
-F="$HOME/microduck-lab/microduck_local/src/microduck_local/behaviors/poses.py"
-[ -f "$F" ] || { echo "1번 코드로 연습장을 먼저 설치해 주세요."; exit 1; }
-if ! grep -q 'id="flamingo"' "$F"; then
-  T="$(mktemp)"; curl -fsSL "$U/flamingo.py" -o "$T"; printf '\n\n' >> "$F"; cat "$T" >> "$F"; rm -f "$T"
-fi
-echo "플라밍고 점수표를 넣었습니다. 연습을 시작합니다."
-export PATH="$HOME/.pixi/bin:$PATH"; cd "$HOME/microduck-lab/microduck_local"
-N="${STEPS:-8000000}"
-T="uv run python -m microduck_local.train_behavior flamingo --envs 32 --steps $N --plateau-min-steps $N"
-echo "[1/2] 플라밍고 자세를 익힙니다. (M2 맥북에서 약 16분)"
-FLAMINGO_V3=0 FLAMINGO_MIX=0.5 $T --run-name flamingo-1
-echo "[2/2] 무게중심을 옮긴 뒤 발을 들도록 이어서 연습합니다. (약 18분)"
-FLAMINGO_V3=1 FLAMINGO_MIX=0.15 $T --run-name flamingo --init-from runs/flamingo-1
-echo "연습이 끝났습니다."
+L="$HOME/microduck-lab/microduck_local"; F="$L/src/microduck_local/behaviors/poses.py"; R="$L/runs/flamingo"
+[ -f "$F" ] || { echo "1번 코드로 가상 훈련장을 먼저 설치해 주세요."; exit 1; }
+T="$(mktemp)"; curl -fsSL "$U/flamingo.py" -o "$T"
+N="$(mktemp)"; awk '/^# -+ flamingo$/{exit}{print}' "$F" > "$N"; cat "$T" >> "$N"; cat "$N" > "$F"    # 전에 넣은 점수표가 있으면 새것으로 바꿉니다
+[ -d "$R" ] && mv "$R" "$R-$(date +%m%d-%H%M%S)"    # 직접 연습한 것이 있으면 이름을 바꿔 남겨 둡니다
+mkdir -p "$R"
+for f in behavior.json model.zip vecnormalize.pkl policy.onnx; do curl -fsSL "$U/flamingo/$f" -o "$R/$f"; done
+echo "플라밍고 오리를 넣었습니다. 2번 창을 껐다 켠 다음, 훈련장 화면을 새로 고치세요."
