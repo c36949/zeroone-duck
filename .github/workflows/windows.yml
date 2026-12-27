@@ -1,0 +1,65 @@
+# 윈도우 컴퓨터의 우분투(WSL2)에서 1번~4번 코드와 짧은 연습이 되는지 확인합니다.
+name: windows
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/windows.yml", "1-install.sh", "2-duck.sh", "3-screen.sh", "4-flamingo.sh"]
+permissions:
+  contents: read
+jobs:
+  wsl:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    env:
+      WSL_UTF8: "1"
+      U: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}
+      WSLENV: U
+    steps:
+      - name: 우분투 준비
+        shell: pwsh
+        run: |
+          wsl --install -d Ubuntu --no-launch
+          wsl -d Ubuntu -u root -- useradd -m -s /bin/bash duck
+          wsl -d Ubuntu -u root -- sh -c 'uname -r; cat /etc/os-release | head -1; which curl git sed; free -g; df -h /'
+          wsl -l -v
+      - name: 1번 설치하기
+        shell: pwsh
+        run: |
+          wsl -d Ubuntu -u duck --cd "~" -- bash -lc 'curl -fsSL $U/1-install.sh | sh'
+          if ($LASTEXITCODE) { exit 1 }
+          wsl -d Ubuntu -u duck --cd "~" -- bash -lc 'du -sh ~/microduck-lab ~/.cache ~/.pixi'
+      - name: 4번, 2번, 3번
+        shell: pwsh
+        run: |
+          wsl -d Ubuntu -u duck --cd "~" -- bash -lc 'curl -fsSL $U/4-flamingo.sh | DUCK_URL=$U sh'
+          if ($LASTEXITCODE) { exit 1 }
+          Start-Process wsl -ArgumentList '-d Ubuntu -u duck --cd ~ -- bash -lc "curl -fsSL $U/2-duck.sh | sh > ~/two.log 2>&1"' -WindowStyle Hidden
+          Start-Process wsl -ArgumentList '-d Ubuntu -u duck --cd ~ -- bash -lc "curl -fsSL $U/3-screen.sh | sh > ~/three.log 2>&1"' -WindowStyle Hidden
+          $ok = $false
+          foreach ($i in 1..60) {
+            Start-Sleep 5
+            try {
+              $a = Invoke-WebRequest http://localhost:63317 -UseBasicParsing -TimeoutSec 20
+              $b = Invoke-RestMethod http://127.0.0.1:8788/teach/status -TimeoutSec 20
+              if ($a.StatusCode -eq 200) { $ok = $true; break }
+            } catch { }
+          }
+          wsl -d Ubuntu -u duck --cd "~" -- bash -lc 'tail -20 two.log three.log'
+          if (-not $ok) { echo "윈도우에서 화면이 안 열립니다"; exit 1 }
+          echo "윈도우 쪽에서 화면과 오리 서버가 열립니다"
+      - name: 한 발로 서기 연습
+        shell: pwsh
+        run: |
+          $r = Invoke-RestMethod http://127.0.0.1:8788/teach -Method Post -ContentType 'application/json' -Body '{"text":"stand on one leg"}'
+          $r | ConvertTo-Json -Depth 3 -Compress
+          $s1 = 0
+          foreach ($i in 1..30) {
+            Start-Sleep 10
+            $s = (Invoke-RestMethod http://127.0.0.1:8788/teach/status).job
+            echo "$($s.status) $($s.steps) / $($s.total)"
+            if ($s.status -eq 'failed') { exit 1 }
+            if ($s.steps -gt 200000) { $s1 = 1; break }
+          }
+          Invoke-RestMethod http://127.0.0.1:8788/teach/stop -Method Post | Out-Null
+          if (-not $s1) { exit 1 }
+          echo "연습이 됩니다"
