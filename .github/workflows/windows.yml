@@ -44,7 +44,7 @@ jobs:
               if ($a.StatusCode -eq 200) { $ok = $true; break }
             } catch { }
           }
-          wsl -d Ubuntu -u duck --cd "~" -- bash -lc 'tail -20 two.log three.log'
+          wsl -d Ubuntu -u duck --cd "~" -- bash -lc 'for f in two.log three.log; do tail -n 20 $f; done'
           if (-not $ok) { echo "윈도우에서 화면이 안 열립니다"; exit 1 }
           echo "윈도우 쪽에서 화면과 오리 서버가 열립니다"
       - name: 한 발로 서기 연습
